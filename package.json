@@ -1,22 +1,23 @@
 {
   "name": "@lonyi/lloom-mcp",
-  "version": "0.20.0",
+  "version": "0.20.1",
   "mcpName": "io.github.longyi-0x0/lloom",
   "description": "lloom Model Context Protocol server",
   "license": "MIT",
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/longyi-0x0/lloom.git",
-    "directory": "apps/mcp"
+    "url": "https://github.com/longyi-0x0/lloom-mcp.git"
   },
   "dependencies": {
-    "@lonyi/lloom-core": "workspace:*",
-    "@lonyi/lloom-renderer-svg": "workspace:*",
-    "@lonyi/lloom-tools": "workspace:*",
+    "@lonyi/lloom-core": "0.13.1",
+    "@lonyi/lloom-renderer-svg": "0.6.6",
+    "@lonyi/lloom-tools": "0.7.2",
     "@modelcontextprotocol/sdk": "1.32.2",
     "@resvg/resvg-js": "2.6.2",
-    "@lonyi/lloom-preview-runner": "workspace:*"
+    "@lonyi/lloom-preview-runner": "0.3.1",
+    "@lonyi/lloom-project": "0.1.1",
+    "@lonyi/lloom-skills": "0.1.0"
   },
   "exports": {
     ".": {
@@ -33,10 +34,11 @@
   "files": [
     "dist",
     "LICENSE",
-    "server.mjs"
+    "server.mjs",
+    "server.json"
   ],
   "scripts": {
-    "build": "node ../../scripts/build-package.mjs",
+    "build": "node scripts/build-package.mjs --root-package",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "prepack": "pnpm run build"
   },
@@ -47,6 +49,9 @@
     "node": ">=22"
   },
   "devDependencies": {
-    "@types/node": "22.20.8"
-  }
+    "@types/node": "22.20.8",
+    "esbuild": "0.25.12",
+    "typescript": "5.9.3"
+  },
+  "packageManager": "pnpm@10.34.10"
 }

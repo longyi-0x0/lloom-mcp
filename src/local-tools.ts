@@ -9,8 +9,8 @@ import {
 } from "@lonyi/lloom-core";
 import { renderPlan, type RenderOptions } from "@lonyi/lloom-renderer-svg";
 import { ToolRegistry, toolDefinitions, type ToolObject } from "@lonyi/lloom-tools";
-import { findProjectConfig } from "../../design-project-file.mjs";
-import { projectSizeResolver, readDesignProject } from "../../design-project.cjs";
+import { findProjectConfig } from "@lonyi/lloom-project/node";
+import { projectSizeResolver, readDesignProject } from "@lonyi/lloom-project";
 import { exportDesign, galleryPage } from "./gallery.js";
 import { analyzeLayout, layoutOperations } from "./layout.js";
 import { guide } from "./guide.js";

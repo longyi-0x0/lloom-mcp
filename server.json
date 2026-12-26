@@ -4,17 +4,16 @@
   "title": "lloom",
   "description": "Inspect, render, and edit local lloom design documents.",
   "repository": {
-    "url": "https://github.com/longyi-0x0/lloom",
-    "source": "github",
-    "subfolder": "apps/mcp"
+    "url": "https://github.com/longyi-0x0/lloom-mcp",
+    "source": "github"
   },
-  "version": "0.20.0",
+  "version": "0.20.1",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@lonyi/lloom-mcp",
-      "version": "0.20.0",
+      "version": "0.20.1",
       "transport": {
         "type": "stdio"
       }
