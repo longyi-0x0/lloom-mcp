@@ -1,4 +1,5 @@
 import { address, geometryBounds, locate, part, resolveStateLayers, type Document, type Element } from "@lonyi/lloom-core";
+import { compileScene, createSceneIndex, invert, transformPoint } from "@lonyi/lloom-scene";
 import type { ToolObject } from "@lonyi/lloom-tools";
 
 const edges = {
@@ -10,12 +11,15 @@ export function layoutOperations(document: Document, input: ToolObject): ToolObj
   const targets = input.targets as string[];
   const elements = targets.map(target => ({ target, ...locate(document, target) }));
   const [first] = elements;
-  if (elements.some(entry => !entry.e || entry.l !== first.l))
+  if (!first || elements.some(entry => !entry.e || entry.l !== first.l))
     throw new Error("Layout targets must be elements in the same layer.");
+  const scene = compileScene(document, { layers: [first.l!] });
+  const sceneIndex = createSceneIndex(scene);
   const boxes = elements.map(({ target, e }) => {
-    const box = geometryBounds(e!);
-    if (!box) throw new Error("No measurable bounds for " + target);
-    return { target, box };
+    const box = sceneIndex.getWorldBounds(target);
+    const parent = sceneIndex.getParentTransform(target);
+    if (!box || !parent) throw new Error("Target is not visible in a shared coordinate space: " + target);
+    return { target, box, parent };
   });
   const moves = [];
   if (input.operation === "align") {
@@ -42,8 +46,16 @@ export function layoutOperations(document: Document, input: ToolObject): ToolObj
       position += box[axis + 2] + gap;
     }
   }
-  return moves.filter(move => Math.abs(move.delta) > 1e-9).map(({ target, axis, delta }) =>
-    ({ op: "update", target, [axis === 0 ? "dx" : "dy"]: delta }));
+  return moves.filter(move => Math.abs(move.delta) > 1e-9).map(({ target, axis, delta }) => {
+    const parent = boxes.find(box => box.target === target)?.parent;
+    const inverse = parent && invert(parent);
+    if (!inverse) throw new Error("Target has a non-invertible coordinate transform: " + target);
+    const origin = transformPoint(inverse, [0, 0]);
+    const shifted = transformPoint(inverse, axis === 0 ? [delta, 0] : [0, delta]);
+    const localDelta = shifted[axis] - origin[axis];
+    if (!Number.isFinite(localDelta)) throw new Error("Target has an unsupported coordinate transform: " + target);
+    return { op: "update", target, [axis === 0 ? "dx" : "dy"]: localDelta };
+  });
 }
 
 function textWidth(text: string, size: number) {

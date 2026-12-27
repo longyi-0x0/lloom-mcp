@@ -17,6 +17,7 @@
     "@resvg/resvg-js": "2.6.2",
     "@lonyi/lloom-preview-runner": "0.3.1",
     "@lonyi/lloom-project": "0.1.1",
+    "@lonyi/lloom-scene": "0.3.1",
     "@lonyi/lloom-skills": "0.1.0"
   },
   "exports": {
