@@ -64,7 +64,7 @@ region TaskCard "Task card" (328, 80) {
       "Run check and render TaskBoard without state to verify Overview, then use states all with format png. Test interactions in Design run mode. Static renders do not dispatch events.",
       "For many screens, use gallery with states all and format png for paged previews of local @gallery Regions. Inspect details with render. See topic verification for paging, sizes and comparisons.",
       "For edits, see topic editing. Inspect the instance, its containing layer and the shared definition to identify affected states and references. Preserve the user's scope. Keep reviews read-only.",
-      "Use outline or inspect for exact targets and revision. Use propose, then check and render the proposalId against the original file at the same state and size. Only apply authorized edits.",
+      "Search and edit local source directly. Check and render at the same state and size. Verify changed interactions with verify_flows. Reserve proposals for requested draft reviews.",
       "Share the editable .lloom link as the default design deliverable and include lloom.design.json for projects. Preview in VS Code or Design Web. Export PNG or SVG only when the task needs static evidence.",
     ],
   };

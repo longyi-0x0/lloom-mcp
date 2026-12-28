@@ -24,8 +24,8 @@ importers:
         specifier: 0.3.1
         version: 0.3.1
       '@lonyi/lloom-skills':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.1.1
+        version: 0.1.1
       '@lonyi/lloom-tools':
         specifier: 0.7.2
         version: 0.7.2
@@ -236,8 +236,8 @@ packages:
   '@lonyi/lloom-scene@0.3.1':
     resolution: {integrity: sha512-x18uJ1D7RtL1zl88qhKf6USKXkmNEWFi4FVX7c+TUzmf4VLVp0YJvRm8Q7v7MNY4OuurQBHem8ZaN3EtlWf1cg==}
 
-  '@lonyi/lloom-skills@0.1.0':
-    resolution: {integrity: sha512-Vdd7veCXIvltkVLlMIPKNXn1djNyODkCkLoYA4VX3AEf5E2D5hvRWmi/xYfKJj6SxCQC1nhq9dmUNQutMoKiYg==}
+  '@lonyi/lloom-skills@0.1.1':
+    resolution: {integrity: sha512-of/HRTjNggxVmidt1bgHjmp6vo49mGhxOs9BnqCHqTfBw/Hwi+LsWQS+unBBrpV1QRiNUoydb9TLMLacPRWCaQ==}
 
   '@lonyi/lloom-tools@0.7.2':
     resolution: {integrity: sha512-JhKYTAoia+adMTU79qyrnOcFCGunwRR/FkfId0rx9oMTLUZD971JXpN4q/SJeeWZP8cus9AjNNkU4FTVExQVUg==}
@@ -833,7 +833,7 @@ snapshots:
     dependencies:
       '@lonyi/lloom-core': 0.13.1
 
-  '@lonyi/lloom-skills@0.1.0': {}
+  '@lonyi/lloom-skills@0.1.1': {}
 
   '@lonyi/lloom-tools@0.7.2': {}
 

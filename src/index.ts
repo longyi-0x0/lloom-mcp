@@ -9,6 +9,7 @@ import { createLocalToolRegistry } from "./local-tools.js";
 import { ToolRegistry, type ToolObject, toolDefinitions } from "@lonyi/lloom-tools";
 
 export { createLocalToolRegistry };
+export type { ToolProfile } from "./local-tools.js";
 
 export function toolResponse(input: ToolObject, result: ToolObject): CallToolResult {
   if (input.format === "png" && typeof result.markup === "string" &&
@@ -31,10 +32,10 @@ export function toolResponse(input: ToolObject, result: ToolObject): CallToolRes
 }
 
 export function createLloomServer(registry: ToolRegistry = createLocalToolRegistry()): Server {
-  const instructions = registry.get(toolDefinitions.guide.name)
-    ? "Use lloom for .lloom designs. Call lloom.guide for a starter or select a topic: project for multi-file apps, design for UI review, composition for syntax, refactor for direct source edits and state/event migration, editing for scoped changes, verification for previews. For modifications, edit source files directly and use lloom tools to inspect and verify. Deliver the editable .lloom file link by default and include lloom.design.json for projects. Keep review-only tasks read-only."
+  const instructions = registry.get(toolDefinitions.check.name) && registry.get(toolDefinitions.render.name) && registry.get("lloom.verify_flows")
+    ? "Search and read relevant .lloom source directly. Edit files directly for requested changes. Keep reviews read-only. Use lloom.check for diagnostics, lloom.render with format png for visual review, and lloom.verify_flows for interaction changes. Share the editable .lloom file link by default and include lloom.design.json for projects."
     : undefined;
-  const server = new Server({ name: "lloom", version: "0.20.1" }, { capabilities: { tools: {} }, instructions });
+  const server = new Server({ name: "lloom", version: "0.21.0" }, { capabilities: { tools: {} }, instructions });
   const validator = new AjvJsonSchemaValidator();
 
   server.setRequestHandler(ListToolsRequestSchema, () => ({ tools: registry.list() }));

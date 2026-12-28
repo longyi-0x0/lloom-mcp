@@ -1,6 +1,6 @@
 {
   "name": "@lonyi/lloom-mcp",
-  "version": "0.20.1",
+  "version": "0.21.0",
   "mcpName": "io.github.longyi-0x0/lloom",
   "description": "lloom Model Context Protocol server",
   "license": "MIT",
@@ -18,7 +18,7 @@
     "@lonyi/lloom-preview-runner": "0.3.1",
     "@lonyi/lloom-project": "0.1.1",
     "@lonyi/lloom-scene": "0.3.1",
-    "@lonyi/lloom-skills": "0.1.0"
+    "@lonyi/lloom-skills": "0.1.1"
   },
   "exports": {
     ".": {

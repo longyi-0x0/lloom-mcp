@@ -2,12 +2,12 @@ import { locate, referenceMap, resolveStateLayers, type Document, type EventBind
 import type { ToolDefinition, ToolObject } from "@lonyi/lloom-tools";
 
 const file = { type: "string", minLength: 1, description: "Local .lloom path. Use an absolute path when possible." };
-const target = { type: "string", minLength: 1, description: "Region target. Reuse the exact target from outline or inspect." };
+const target = { type: "string", minLength: 1, description: "Region ID from the source file." };
 const localReadOnly = { readOnlyHint: true, openWorldHint: false } as const;
 
 export const inspectGraphDefinition: ToolDefinition = {
   name: "lloom.inspect_graph",
-  description: "Build a compact semantic graph of Regions, states, event bindings, state transitions and component references. Use this before a structural refactor.",
+  description: "Build a compact semantic graph of Regions, states, event bindings, state transitions and component references.",
   annotations: localReadOnly,
   inputSchema: {
     type: "object",

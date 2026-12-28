@@ -23,56 +23,37 @@ Codex CLI 使用同一个 STDIO 启动命令。
 codex mcp add lloom -- npx -y @lonyi/lloom-mcp
 ```
 
-服务在客户端所在的机器上读写 `.lloom` 文件。向工具传入绝对路径可以避免客户端工作目录不同导致的路径解析问题。MCP Registry 使用仓库中的 [server.json](https://github.com/longyi-0x0/lloom/blob/main/server.json) 描述安装方式。
+默认服务只读取客户端所在机器上的 `.lloom` 文件。向工具传入绝对路径可以避免客户端工作目录不同导致的路径解析问题。MCP Registry 使用仓库中的 [server.json](https://github.com/longyi-0x0/lloom/blob/main/server.json) 描述安装方式。
 
-## 从源码启动服务
+## 本地工作流
 
-在仓库根目录运行 `pnpm run build` 后，执行以下命令启动 stdio 服务（默认注册标准设计工具、重构分析工具和 Preview 工具，调用名称带 `lloom.` 前缀）：
+在本仓库运行 `pnpm run build` 后，执行 `node server.mjs`。默认的 `core` 模式只注册三个只读工具。AI 直接搜索和读取相关声明，按用户要求编辑本地文件，审阅任务保持只读。语法和工程示例见 [lloom 通用技能](https://github.com/longyi-0x0/lloom-skills)。
 
-```sh
-node server.mjs
-```
+- `lloom.check` 检查解析和布局，传入 `file`，可选 `target`、`state`、`width` 和 `height`。
+- `lloom.render` 预览实际画面。传 `format: "png"` 返回图片，省略时返回 SVG。可用 `states: ["Overview", "Selected"]` 对照指定状态。省略状态时使用默认状态，没有默认状态时合成普通层。
+- `lloom.verify_flows` 检查事件目标、可见状态、`@setState` 去向和状态可达性。实际点击和页面切换仍需在宿主中验证。
 
-本地工具接受 `.lloom` 文件路径。相对文件路径以服务进程的工作目录为准；文档内的相对导入和 npm 包公开路径以声明导入的文件所在目录为准。用 `check` 的 `state` 参数检查指定状态。
+文件路径相对于服务进程工作目录。建议传入绝对路径。相对导入和 npm 公开路径以声明导入的文件所在目录为准。
 
-`lloom.render_source` 直接渲染自包含的 lloom 文本。用 `source` 传入完整源码，可选 `target`、`state`、`width`、`height` 和 `viewport`。它返回实际 Region、状态、预览尺寸和布局诊断。默认返回 SVG，指定 `format: "png"` 返回图片。源码中的 Region 需要显式声明尺寸。含跨文件导入或依赖工程视窗的稿件可用 `render`。
+## 按任务启用其他工具
 
-```json
-{"source":"region Preview (120, 80) { layer Main { rect (0, 0, 120, 80) { fill: #eeeaff } } }","format":"png"}
-```
+启动时使用 `--profile`，例如 `node server.mjs --profile preview`。使用 npx 时可将 `"--profile", "preview"` 追加到配置的 `args`。切换后重新连接服务。每种模式只注册选中的工具。
 
-## 工具使用工作流
+| 模式 | 在默认三个工具之外提供的功能 |
+| --- | --- |
+| `core` | 无 |
+| `extended` | `analyze`、`inspect_graph`、`icons`、`export` |
+| `gallery` | `gallery`、`export` |
+| `preview` | `preview` 和五个 `preview.*` 组件验收工具 |
+| `full` | 全部 23 个工具，包括旧版查询、提案、`render_source` 和 `guide` |
 
-需要修改设计源码时，优先使用 `lloom-refactor` 技能。AI 直接编辑 `.lloom` 文件，MCP 工具负责读取结构、规划影响和验证结果。`lloom.inspect_graph` 返回状态、事件、`@setState`、实例和引用关系。`lloom.plan_refactor` 返回目标迁移的影响清单。`lloom.verify_flows` 检查事件目标、可见状态、状态去向和不可达状态。`lloom.apply` 仍用于兼容旧的提案流程，不是源码重构的默认修改入口。
+升级后，依赖原有工具集的客户端请显式选择 `full`。仅在需要草稿审阅时从 `outline` 或 `inspect` 取版本，使用 `propose` 生成草稿，通过 `proposalId` 调用 `check` 和 `render`，获得授权后调用 `apply`。源文件或导入变化后应重新核对。
 
-1. 调用 `guide` 获取单文件模板和验证步骤。也可直接传入 `{"topic":"project"}` 获取含配置、页面和共享组件的多文件工程示例。其他主题包括 `design`（设计走查）、`composition`（语法组合）、`editing`（修改范围和补丁）及 `verification`（批量预览与验收）。按主题调用时，`reference` 返回构建时打包的 [lloom](https://github.com/longyi-0x0/lloom-skills/blob/main/lloom/SKILL.md)（工程与组合）或 [lloom-design](https://github.com/longyi-0x0/lloom-skills/blob/main/lloom-design/SKILL.md)（设计、修改与验收）的对应参考全文，无需联网。
-2. 使用 `outline` 或 `query` 定位对象，再用 `inspect` 读取属性和分段源码，保留返回的 `revision` 和对象 `target`。
-3. 使用 `propose` 提交 1 至 100 个有序操作。默认返回 `proposalId` 和操作摘要，设置 `includeSource: true` 可同时返回完整草稿。
-4. 向 `check` 和 `render` 传入 `proposalId` 查看草稿（也可传入 `file` 查看当前文件）。`render` 默认返回 SVG。指定 `format: "png"` 时返回 MCP 图片（预览最长边 1600 像素）。两者都可传入 `width` 和 `height`，按相同的[画布尺寸](https://github.com/longyi-0x0/lloom/blob/f43c13b1549ea2258d3e807ff6643689e841f0c1/docs/responsive-coordinates.md)检查和预览。超出 `minSize` 或 `maxSize` 时，`check` 返回警告，`render` 仍按传入的尺寸绘制。
-5. 对照同一 Region 的多个状态时，向 `render` 传入 Region 路径和 `states: ["Overview", "Selected"]`，或传 `states: "all"` 按声明顺序查看全部状态。默认每页 4 个状态，通过 `comparison.nextOffset` 翻页，首个对照状态是比较基准。省略状态参数单独预览初态时，使用 Region 的 `default state`，没有默认状态时合成全部普通层。用 `inspect` 查看 Region 的状态和事件声明，在 [Design 运行预览](https://github.com/longyi-0x0/lloom/blob/f43c13b1549ea2258d3e807ff6643689e841f0c1/docs/design-project.md#运行画板事件)验证 `@setState` 和 `flows` 事件跳转。
-6. 用户授权写回后，调用 `apply` 提交提案。若原文件或已导入文件在生成提案后发生变化，服务会要求重新读取并生成提案。单个服务进程保留最近 8 份尚未使用的提案。
-7. 默认交付可编辑的 `.lloom` 文件链接。用户可以通过 lloom 的 VS Code 扩展或 [Design Web](../design/README.md) 打开预览。需要在 [Gallery](../design/gallery/README.md) 中浏览的 Region 可以用 `@gallery` 收录。渲染用于视觉检查，按用户需求导出 PNG、SVG 或离线画廊 HTML。
-8. 使用 `gallery` 查询带 `@gallery` 的 Region，或生成分页联系表。使用 `export` 时显式指定输出路径，单文件可以导出 SVG 或 PNG，按 `targets: "gallery"` 批量导出图片，或导出独立 HTML 画廊。
-9. 使用 `analyze` 检查重叠、间距、对齐、遮挡和文本溢出。使用 `layout` 生成对齐或等距分布提案，仍需通过 `check`、`render` 和用户授权后 `apply` 写回。
-10. 使用 `icons` 查询内置图标。用 `connector` 元素通过同一图层或编组内的元素锚点连接节点，支持直线、正交线、曲线、箭头和虚线。
-
-## 读取设计说明与约束
-
-按稿开发或审查已有应用时，可直接使用只读工具。以[播放队列](https://github.com/longyi-0x0/lloom-lang/blob/main/examples/10-constraints.lloom)为例，将 `file` 换成实际绝对路径，向 `lloom.inspect` 传入以下参数。
-
-```json
-{"file":"/path/to/examples/10-constraints.lloom","target":"Queue","sourceOffset":0}
-```
-
-1. 从 `object.states` 和 `object.events` 读取初态、触发对象、状态范围和事件注解。找到 `closeTrack`，核对它同时携带的返回位置、焦点和 `@setState`。
-2. 默认对象没有完整的 Region 说明和图层注解。从返回的 `source` 读取 `///`、`@data` 和 `Tracks` 前的三条 `@layout`。逐条保留同名要求及顺序。若 `nextOffset` 非空，把它作为下一次的 `sourceOffset`，保持文件与目标不变。版本变化时重新读取。这里返回规范化源码，普通注释和精确行号以原文件为准。
-3. 实例还要核对父级和共享定义。例如 `Queue.Tracks.orbit` 的定义是 `Track`。该组件发出 `press`，父级在 `List` 中接收并切换到 `Detail`。列表滚动要求写在父图层上，只检查实例会漏掉它。
-
-详见[约束注解](https://github.com/longyi-0x0/lloom-lang/blob/main/docs/annotations.md#约束注解)和[实现验收技能](https://github.com/longyi-0x0/lloom-skills/blob/main/lloom-implement/SKILL.md)。`lloom.layout` 是对齐和分布工具，与文本约束 `@layout` 用途不同。
+在 `full` 模式中，`inspect` 省略 `sourceOffset` 时返回完整属性。传入 `sourceOffset` 时，每页只返回 `revision`、`object.target`、规范化的 `source` 和 `nextOffset`，不会重复附带状态和事件。原始注释、行号和约束以本地源文件为准。
 
 ## 自定义工具服务端
 
-应用的 npm 入口也提供 `createLloomServer()` 与 `createLocalToolRegistry()`。宿主可以复用默认工具实现，或将自定义的 `ToolRegistry` 交给 MCP 服务端。工具定义、Schema 和注册表由 [Tools](https://github.com/longyi-0x0/lloom-sdk/blob/main/packages/tools/README.md) 提供。
+`createLloomServer()` 与 `createLocalToolRegistry()` 都默认使用 `core`。例如，`createLloomServer(createLocalToolRegistry("extended"))` 可启用扩展工具。宿主可以复用默认工具实现，或将自定义的 `ToolRegistry` 交给 MCP 服务端。工具定义、Schema 和注册表由 [Tools](https://github.com/longyi-0x0/lloom-sdk/blob/main/packages/tools/README.md) 提供。
 
 ```js
 import { ToolRegistry, toolDefinitions } from "@lonyi/lloom-tools";
@@ -85,7 +66,7 @@ export function createPluginServer(renderFromPlugin) {
 }
 ```
 
-## 组件验收
+## 组件验收（preview 或 full）
 
 使用 `lloom.preview.list`、`lloom.preview.inspect`、`lloom.preview.render`、`lloom.preview.compare` 和 `lloom.preview.check` 调用实现工程的 Runner。用 `package` 指定包含 `lloom.package.json` 的目录，缺省使用服务端工作目录。即使只列目录，Runner 也可以执行实现工程代码。用户授权后才传入 `trustImplementation: true`。
 
