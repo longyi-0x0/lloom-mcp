@@ -1,5 +1,5 @@
 import { address, geometryBounds, locate, part, resolveStateLayers, type Document, type Element } from "@lonyi/lloom-core";
-import { compileScene, createSceneIndex, invert, transformPoint } from "@lonyi/lloom-scene";
+import { compileScene, createSceneIndex, invert, transformPoint, type SceneNode } from "@lonyi/lloom-scene";
 import type { ToolObject } from "@lonyi/lloom-tools";
 
 const edges = {
@@ -101,24 +101,30 @@ export function analyzeLayout(document: Document, input: ToolObject): ToolObject
   const pageSize = (input.pageSize as number | undefined) ?? 50;
   const rows: ToolObject[] = [];
   let total = 0;
-  type Item = typeof boxes[number];
+  type Item = Pick<typeof boxes[number], "target" | "box">;
   const report = (type: string, items: Item[], distance?: number) => {
     if (!checks.has(type)) return;
     const index = total++;
     if (index >= offset && rows.length < pageSize)
       rows.push({ type, targets: items.map(item => item.target), boxes: items.map(item => item.box), ...(distance !== undefined && { distance }) });
   };
+  if (checks.has("text-overflow")) {
+    // Use the same wrapping, resolved props and clipping as the rendered state.
+    const scene = compileScene({ ...r, regions: document.regions }, { state });
+    const index = createSceneIndex(scene);
+    function scan(nodes: SceneNode[]) {
+      for (const node of nodes) {
+        if (node.type === "textBox" && node.overflow) {
+          const box = index.getWorldBounds(node.id);
+          if (box) report("text-overflow", [{ target: node.id, box }]);
+        } else if (node.type === "group") scan(node.children);
+        else if (node.type === "instance") for (const layer of node.children) scan(layer.children);
+      }
+    }
+    for (const layer of [...scene.children, ...scene.portals]) scan(layer.children);
+  }
   for (const [index, first] of boxes.entries()) {
     const [x, y, width, height] = first.box;
-    if (checks.has("text-overflow") && first.element.type === "text" && first.element.coords?.length === 4) {
-      const content = String(resolvedString(first.element, "content", r.props) ?? "");
-      const lineHeight = Number(resolvedString(first.element, "lineHeight", r.props)) || first.size * 1.25;
-      const wrap = resolvedString(first.element, "wrap", r.props) === "true";
-      const lines = content.split("\n").map(line => textWidth(line, first.size));
-      const count = lines.reduce((sum, length) => sum + (wrap ? Math.max(1, Math.ceil(length / width)) : 1), 0);
-      if ((!wrap && lines.some(length => length > width)) || count * lineHeight > height)
-        report("text-overflow", [first]);
-    }
     if (![...checks].some(check => check !== "text-overflow")) continue;
     for (let next = index + 1; next < boxes.length; next++) {
       const second = boxes[next];

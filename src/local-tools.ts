@@ -1,16 +1,15 @@
 import { executePackage, executePreview, type PackageRequest, type PreviewRequest } from "@lonyi/lloom-preview-runner";
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { readFileSync, realpathSync, statSync } from "node:fs";
 import { mkdtemp, rename, rm, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import {
   check, icons, inspect, locate, outline, part, proposePatch, query, read, readDocument, resolveStateId, revision,
-  type Document, type DocumentOptions, type PatchInput, type Rectangle,
+  type Document, type PatchInput, type Rectangle,
 } from "@lonyi/lloom-core";
 import { renderPlan, type RenderOptions } from "@lonyi/lloom-renderer-svg";
 import { ToolRegistry, toolDefinitions, type ToolObject } from "@lonyi/lloom-tools";
-import { findProjectConfig } from "@lonyi/lloom-project/node";
-import { projectSizeResolver, readDesignProject } from "@lonyi/lloom-project";
+import { projectDocumentOptions } from "@lonyi/lloom-project/node";
 import { exportDesign, galleryPage } from "./gallery.js";
 import { analyzeLayout, layoutOperations } from "./layout.js";
 import { guide } from "./guide.js";
@@ -23,7 +22,7 @@ const diagnosticCodes = new Map([
   ["非等比缩放", "non-uniform-scale"],
 ]);
 
-function diagnostics(document: Document, target: string | undefined, size: Pick<RenderOptions, "width" | "height">) {
+function diagnostics(document: Document, target: string | undefined, size: Pick<RenderOptions, "width" | "height" | "state">) {
   return check(document, target, size).map(row => ({
     ...row, code: diagnosticCodes.get(row.warning) ?? "layout-warning", severity: "warning",
   }));
@@ -45,38 +44,11 @@ function designPath(input: string) {
 }
 
 async function load(file: string, source = readFile(file)) {
-  const dependencies = new Map<string, string>();
-  let resolveSize: ReturnType<typeof projectSizeResolver> | undefined;
-  const options: DocumentOptions = {
-    id: file,
-    resolveRegionSize(region, moduleId) {
-      if (!resolveSize) {
-        const config = findProjectConfig(file);
-        const configSource = config && readFile(config);
-        const platforms = configSource === undefined ? undefined : readDesignProject(configSource).platforms;
-        if (config !== undefined && configSource !== undefined) dependencies.set(config, configSource);
-        resolveSize = projectSizeResolver(platforms);
-      }
-      return resolveSize(region, moduleId);
-    },
-    resolveImport(specifier, importer) {
-      if (!/^\.\.?\//.test(specifier) || !isDocumentFile(specifier))
-        throw new Error("Expected a relative .lloom import: " + specifier);
-      const id = designPath(resolve(dirname(importer), specifier));
-      let imported = dependencies.get(id);
-      if (imported === undefined) {
-        imported = readFile(id);
-        dependencies.set(id, imported);
-      }
-      return { id, source: imported };
-    },
-  };
+  const context = projectDocumentOptions(file, readFile);
+  const { options } = context;
   const document = readDocument(source, undefined, options);
   const rootRevision = await revision(source);
-  const documentRevision = dependencies.size
-    ? createHash("sha256").update(JSON.stringify([rootRevision, [...dependencies].sort()])).digest("hex").slice(0, 24)
-    : rootRevision;
-  return { file, source, options, document, rootRevision, revision: documentRevision };
+  return { file, source, options, document, rootRevision, revision: context.revision(rootRevision) };
 }
 
 function renderComparison(document: Document, input: ToolObject) {
@@ -267,8 +239,8 @@ export function createLocalToolRegistry() {
   });
   registry.register(toolDefinitions.check, async input => {
     const { document, revision } = await preview(input);
-    const { target, width, height } = input as RenderOptions;
-    return { revision, rows: diagnostics(document, target, { width, height }) };
+    const { target, width, height, state } = input as RenderOptions;
+    return { revision, rows: diagnostics(document, target, { width, height, state }) };
   });
   registry.register(toolDefinitions.render, async (input): Promise<ToolObject> => {
     const { document } = await preview(input);
@@ -295,14 +267,7 @@ export function createLocalToolRegistry() {
     const { markup, width, height } = renderPlan(document, {
       target, state, viewport: options.viewport, width: options.width, height: options.height,
     });
-    // Core check uses the default state. Select the preview state on a copy.
-    const checked: Document = options.state === undefined ? document : {
-      ...document,
-      regions: document.regions.map(region => region === r ? {
-        ...region, states: region.states.map(item => ({ ...item, default: item.id === state ? true : undefined })),
-      } : region),
-    };
-    return { markup, width, height, target, state: state ?? null, diagnostics: diagnostics(checked, target, options) };
+    return { markup, width, height, target, state: state ?? null, diagnostics: diagnostics(document, target, options) };
   });
   registry.register(toolDefinitions.gallery, async input => {
     const { document, source } = await preview(input);

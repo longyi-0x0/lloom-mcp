@@ -27,13 +27,13 @@ codex mcp add lloom -- npx -y @lonyi/lloom-mcp
 
 ## 从源码启动服务
 
-在仓库根目录运行 `pnpm run build` 后，执行以下命令启动 stdio 服务（默认注册全部 14 项本地工具，调用名称带 `lloom.` 前缀）：
+在仓库根目录运行 `pnpm run build` 后，执行以下命令启动 stdio 服务（默认注册 14 项设计工具和 6 项 Preview 工具，调用名称带 `lloom.` 前缀）：
 
 ```sh
 node server.mjs
 ```
 
-本地工具接受 `.lloom` 文件路径。相对文件路径以服务进程的工作目录为准；文档内的相对导入以声明导入的文件所在目录为准。
+本地工具接受 `.lloom` 文件路径。相对文件路径以服务进程的工作目录为准；文档内的相对导入和 npm 包公开路径以声明导入的文件所在目录为准。用 `check` 的 `state` 参数检查指定状态。
 
 `lloom.render_source` 直接渲染自包含的 lloom 文本。用 `source` 传入完整源码，可选 `target`、`state`、`width`、`height` 和 `viewport`。它返回实际 Region、状态、预览尺寸和布局诊断。默认返回 SVG，指定 `format: "png"` 返回图片。源码中的 Region 需要显式声明尺寸。含跨文件导入或依赖工程视窗的稿件可用 `render`。
 
