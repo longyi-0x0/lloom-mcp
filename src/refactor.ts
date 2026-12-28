@@ -92,7 +92,7 @@ function stateName(region: Region, id: string | undefined) {
   return id ? region.states.find(state => state.id === id)?.name ?? id : undefined;
 }
 
-function inspectRegion(document: Document, region: Region, includeReferences: boolean) {
+function inspectRegion(document: Document, region: Region, includeReferences: boolean, externallySelected = new Set<string>()) {
   const stateIds = new Set(region.states.map(state => state.id));
   const issues: GraphIssue[] = [];
   const transitions: Array<{ from: string | null; to: string; eventIndex: number; type: string; target?: string; alias?: string }> = [];
@@ -170,7 +170,9 @@ function inspectRegion(document: Document, region: Region, includeReferences: bo
       }
     }
   }
-  const unreachableStates = region.states.filter(state => initial && !reachable.has(state.id)).map(state => ({ id: state.id, name: state.name }));
+  const unreachableStates = region.states
+    .filter(state => initial && !reachable.has(state.id) && !externallySelected.has(state.id))
+    .map(state => ({ id: state.id, name: state.name }));
   for (const state of unreachableStates) {
     issues.push({
       code: "unreachable-state", severity: "warning",
@@ -190,6 +192,7 @@ function inspectRegion(document: Document, region: Region, includeReferences: bo
     transitions,
     initialState: initial,
     reachableStates: [...reachable],
+    externallySelectedStates: [...externallySelected],
     unreachableStates,
     issues,
     ...(includeReferences ? { references: referenceMap(document).references.filter(reference => reference.from === region.id) } : {}),
@@ -198,9 +201,15 @@ function inspectRegion(document: Document, region: Region, includeReferences: bo
 
 export function inspectGraph(document: Document, targetRegion: string | undefined, includeReferences = true) {
   const selected = targetRegion ? locate(document, targetRegion).r : undefined;
+  const mappedReferences = referenceMap(document);
   const regions = document.regions.filter(region => !selected || region === selected)
-    .map(region => inspectRegion(document, region, includeReferences));
-  const references = includeReferences ? referenceMap(document) : undefined;
+    .map(region => inspectRegion(
+      document,
+      region,
+      includeReferences,
+      new Set(mappedReferences.references.filter(reference => reference.to === region.id && reference.state).map(reference => reference.state!)),
+    ));
+  const references = includeReferences ? mappedReferences : undefined;
   return {
     entryRegion: document.regions[0]?.id ?? null,
     regions,
