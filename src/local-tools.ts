@@ -13,6 +13,7 @@ import { projectDocumentOptions } from "@lonyi/lloom-project/node";
 import { exportDesign, galleryPage } from "./gallery.js";
 import { analyzeLayout, layoutOperations } from "./layout.js";
 import { guide } from "./guide.js";
+import { registerRefactorTools } from "./refactor.js";
 
 const maxBytes = 8 * 1024 * 1024;
 const isDocumentFile = (file: string) => file.toLowerCase().endsWith(".lloom");
@@ -150,6 +151,11 @@ export function createLocalToolRegistry() {
   const registry = new ToolRegistry();
   const proposals = new Map<string, { file: string; baseRevision: string; source: string }>();
   const saving = new Set<string>();
+
+  registerRefactorTools(registry, async file => {
+    const loaded = await load(designPath(file));
+    return { document: loaded.document, revision: loaded.revision };
+  });
 
   function getProposal(id: string) {
     const proposal = proposals.get(id);

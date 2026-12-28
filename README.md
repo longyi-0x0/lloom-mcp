@@ -27,7 +27,7 @@ codex mcp add lloom -- npx -y @lonyi/lloom-mcp
 
 ## 从源码启动服务
 
-在仓库根目录运行 `pnpm run build` 后，执行以下命令启动 stdio 服务（默认注册 14 项设计工具和 6 项 Preview 工具，调用名称带 `lloom.` 前缀）：
+在仓库根目录运行 `pnpm run build` 后，执行以下命令启动 stdio 服务（默认注册标准设计工具、重构分析工具和 Preview 工具，调用名称带 `lloom.` 前缀）：
 
 ```sh
 node server.mjs
@@ -42,6 +42,8 @@ node server.mjs
 ```
 
 ## 工具使用工作流
+
+需要修改设计源码时，优先使用 `lloom-refactor` 技能。AI 直接编辑 `.lloom` 文件，MCP 工具负责读取结构、规划影响和验证结果。`lloom.inspect_graph` 返回状态、事件、`@setState`、实例和引用关系。`lloom.plan_refactor` 返回目标迁移的影响清单。`lloom.verify_flows` 检查事件目标、可见状态、状态去向和不可达状态。`lloom.apply` 仍用于兼容旧的提案流程，不是源码重构的默认修改入口。
 
 1. 调用 `guide` 获取单文件模板和验证步骤。也可直接传入 `{"topic":"project"}` 获取含配置、页面和共享组件的多文件工程示例。其他主题包括 `design`（设计走查）、`composition`（语法组合）、`editing`（修改范围和补丁）及 `verification`（批量预览与验收）。按主题调用时，`reference` 返回构建时打包的 [lloom](https://github.com/longyi-0x0/lloom-skills/blob/main/lloom/SKILL.md)（工程与组合）或 [lloom-design](https://github.com/longyi-0x0/lloom-skills/blob/main/lloom-design/SKILL.md)（设计、修改与验收）的对应参考全文，无需联网。
 2. 使用 `outline` 或 `query` 定位对象，再用 `inspect` 读取属性和分段源码，保留返回的 `revision` 和对象 `target`。

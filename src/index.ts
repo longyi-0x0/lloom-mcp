@@ -32,7 +32,7 @@ export function toolResponse(input: ToolObject, result: ToolObject): CallToolRes
 
 export function createLloomServer(registry: ToolRegistry = createLocalToolRegistry()): Server {
   const instructions = registry.get(toolDefinitions.guide.name)
-    ? "Use lloom for .lloom designs. Call lloom.guide for a starter or select a topic: project for multi-file apps, design for UI review, composition for syntax, editing for scoped changes, verification for previews. Deliver the editable .lloom file link by default and include lloom.design.json for projects. Keep review-only tasks read-only."
+    ? "Use lloom for .lloom designs. Call lloom.guide for a starter or select a topic: project for multi-file apps, design for UI review, composition for syntax, refactor for direct source edits and state/event migration, editing for scoped changes, verification for previews. For modifications, edit source files directly and use lloom tools to inspect and verify. Deliver the editable .lloom file link by default and include lloom.design.json for projects. Keep review-only tasks read-only."
     : undefined;
   const server = new Server({ name: "lloom", version: "0.20.1" }, { capabilities: { tools: {} }, instructions });
   const validator = new AjvJsonSchemaValidator();
