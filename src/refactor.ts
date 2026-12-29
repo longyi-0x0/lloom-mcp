@@ -1,5 +1,5 @@
 import { locate, referenceMap, resolveStateLayers, type Document, type EventBinding, type Region } from "@lonyi/lloom-core";
-import type { ToolDefinition, ToolObject } from "@lonyi/lloom-tools";
+import type { ToolDefinition, ToolObject, ToolRegistry } from "@lonyi/lloom-tools";
 
 const file = { type: "string", minLength: 1, description: "Local .lloom path. Use an absolute path when possible." };
 const target = { type: "string", minLength: 1, description: "Region ID from the source file." };
@@ -270,7 +270,9 @@ export function verifyFlows(document: Document, targetRegion: string | undefined
   };
 }
 
-export function registerRefactorTools(registry: { register(definition: ToolDefinition, handler: (input: ToolObject) => ToolObject | Promise<ToolObject>): void }, loadDocument: (file: string) => Promise<{ document: Document; revision: string }>) {
+type DocumentLoader = (file: string) => Promise<{ document: Document; revision: string }>;
+
+export function registerRefactorTools(registry: Pick<ToolRegistry, "register">, loadDocument: DocumentLoader) {
   registry.register(inspectGraphDefinition, async input => {
     const loaded = await loadDocument(input.file as string);
     return { revision: loaded.revision, graph: inspectGraph(loaded.document, input.target as string | undefined, input.includeReferences !== false) } as unknown as ToolObject;
@@ -279,6 +281,10 @@ export function registerRefactorTools(registry: { register(definition: ToolDefin
     const loaded = await loadDocument(input.file as string);
     return { revision: loaded.revision, plan: planRefactor(loaded.document, input.from as string, input.to as string) } as unknown as ToolObject;
   });
+  registerVerifyFlows(registry, loadDocument);
+}
+
+export function registerVerifyFlows(registry: Pick<ToolRegistry, "register">, loadDocument: DocumentLoader) {
   registry.register(verifyFlowsDefinition, async input => {
     const loaded = await loadDocument(input.file as string);
     return { revision: loaded.revision, ...verifyFlows(loaded.document, input.target as string | undefined) } as unknown as ToolObject;
